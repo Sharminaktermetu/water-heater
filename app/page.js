@@ -622,6 +622,7 @@ export default function Home() {
                     src="/images/watertap.jpeg"
                     alt="Product"
                     fill
+                    sizes="60px"
                     className="object-cover"
                   />
                 </div>
