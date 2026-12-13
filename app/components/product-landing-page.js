@@ -93,7 +93,7 @@ export default function ProductLandingPage() {
 
       {/* ================= HEADER ================= */}
       <header className="fixed top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2 lg:flex-nowrap lg:gap-2 lg:px-8">
           <div className="flex items-center gap-2">
             <div>
               <Image
@@ -107,14 +107,14 @@ export default function ProductLandingPage() {
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-col items-center gap-1">
+          <div className="order-3 flex w-full justify-center lg:order-none lg:w-auto">
             <div
               aria-label="৭ ঘণ্টার পুনরাবৃত্ত টাইমার"
-              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] font-medium text-slate-700 sm:gap-2 sm:px-3 sm:py-2 sm:text-sm"
+              className="inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] font-medium text-slate-700 sm:gap-2 sm:px-3 sm:py-2 sm:text-sm"
             >
               <Clock3 size={14} className="shrink-0 text-cyan-700" />
-              <span className="hidden sm:inline text-2xl">বাকি মাএ <time className="font-mono font-bold tabular-nums text-red-600">
-                {cycleCountdown}
+              <span className="whitespace-nowrap text-xs sm:text-sm lg:text-2xl">বাকি মাত্র <time className="font-mono font-bold tabular-nums text-red-600">
+                 {cycleCountdown}
               </time> ঘন্টা </span>
               
             </div>
