@@ -24,8 +24,7 @@ const faqs = [
   },
   {
     question: "পানির তাপমাত্রা কি দেখা যাবে?",
-    answer:
-      "হ্যাঁ, ডিজিটাল ডিসপ্লেতে পানির প্রদর্শিত তাপমাত্রা দেখা যাবে।",
+    answer: "হ্যাঁ, ডিজিটাল ডিসপ্লেতে পানির প্রদর্শিত তাপমাত্রা দেখা যাবে।",
   },
   {
     question: "প্যাকেজে কি হ্যান্ড শাওয়ার থাকবে?",
@@ -44,6 +43,12 @@ export default function ProductLandingPage() {
   const [cycleSecondsRemaining, setCycleSecondsRemaining] = useState(
     7 * 60 * 60,
   );
+  const [status, setStatus] = useState({
+    loading: false,
+    error: "",
+    success: "",
+  });
+
   const [selectedVariantId, setSelectedVariantId] = useState(
     PRODUCT.variants[0].id,
   );
@@ -55,17 +60,13 @@ export default function ProductLandingPage() {
     ? PRODUCT.deliveryCharges[deliveryArea]
     : null;
   const total =
-    deliveryCharge === null
-      ? null
-      : selectedPrice * quantity + deliveryCharge;
+    deliveryCharge === null ? null : selectedPrice * quantity + deliveryCharge;
 
   useEffect(() => {
     const cycleDurationSeconds = 7 * 60 * 60;
     const cycleStartedAt = Date.now();
     const timerId = window.setInterval(() => {
-      const elapsedSeconds = Math.floor(
-        (Date.now() - cycleStartedAt) / 1000,
-      );
+      const elapsedSeconds = Math.floor((Date.now() - cycleStartedAt) / 1000);
       setCycleSecondsRemaining(
         cycleDurationSeconds - (elapsedSeconds % cycleDurationSeconds),
       );
@@ -88,9 +89,63 @@ export default function ProductLandingPage() {
     });
   };
 
+  async function handleSubmit(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+
+    const variant =
+      PRODUCT.variants.find((v) => v.id === selectedVariantId) ||
+      PRODUCT.variants[0];
+    const unitPrice = Number(variant?.price ?? PRODUCT.price ?? 0);
+    const deliveryCharge = Number(PRODUCT.deliveryCharges[deliveryArea] ?? 0);
+
+    setStatus({ loading: true, error: "", success: "" });
+    try {
+      const res = await fetch(
+        "http://localhost:5000/api/pages/water/orders",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            customer: {
+              name: fd.get("name"),
+              phone: fd.get("phone"),
+              address: fd.get("address"),
+            },
+            product: {
+              name: PRODUCT.productName ?? PRODUCT.name ?? "Product",
+              price: unitPrice,
+              variantId: variant?.id,
+              variantLabel: variant?.label,
+            },
+            quantity: 1,
+            deliveryArea, // insideDhaka / outsideDhaka
+            deliveryCharge,
+            amount: unitPrice + deliveryCharge, // মোট বিল
+            note: `Variant: ${variant?.label} · Delivery: ${deliveryArea}`,
+          }),
+        },
+      );
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(result.message || "অর্ডার পাঠানো যায়নি।");
+      setStatus({
+        loading: false,
+        error: "",
+        success: result.message || "অর্ডার গ্রহণ করা হয়েছে!",
+      });
+      form.reset();
+    } catch (err) {
+      setStatus({
+        loading: false,
+        error: err.message || "অর্ডার পাঠানো যায়নি।",
+        success: "",
+      });
+    }
+  }
+
   return (
     <main className="min-h-screen bg-white pb-20 text-slate-900 lg:pb-0">
-
       {/* ================= HEADER ================= */}
       <header className="fixed top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2 lg:flex-nowrap lg:gap-2 lg:px-8">
@@ -113,12 +168,14 @@ export default function ProductLandingPage() {
               className="inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] font-medium text-slate-700 sm:gap-2 sm:px-3 sm:py-2 sm:text-sm"
             >
               <Clock3 size={14} className="shrink-0 text-cyan-700" />
-              <span className="whitespace-nowrap text-xs sm:text-sm lg:text-2xl">বাকি মাত্র <time className="font-mono font-bold tabular-nums text-red-600">
-                 {cycleCountdown}
-              </time> ঘন্টা </span>
-              
+              <span className="whitespace-nowrap text-xs sm:text-sm lg:text-2xl">
+                বাকি মাত্র{" "}
+                <time className="font-mono font-bold tabular-nums text-red-600">
+                  {cycleCountdown}
+                </time>{" "}
+                ঘন্টা{" "}
+              </span>
             </div>
-            
           </div>
 
           <button
@@ -132,13 +189,11 @@ export default function ProductLandingPage() {
 
       {/* ================= HERO ================= */}
       <section className="relative overflow-hidden pt-28">
-        
         {/* Background glow */}
         <div className="absolute left-[-200px] top-[150px] h-[400px] w-[400px] rounded-full bg-cyan-400/10 blur-[120px]" />
         <div className="absolute right-[-200px] top-[100px] h-[500px] w-[500px] rounded-full bg-cyan-400/10 blur-[140px]" />
 
         <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pb-20 pt-8 lg:grid-cols-2 lg:px-8 lg:pb-28">
-
           {/* LEFT */}
           <div>
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-4 py-2 text-sm font-medium text-cyan-700">
@@ -148,17 +203,13 @@ export default function ProductLandingPage() {
 
             <h1 className="max-w-3xl text-4xl font-black leading-[1.05] sm:text-5xl lg:text-7xl">
               ডিজিটাল
-              <span className="block text-cyan-700">
-                ইনস্ট্যান্ট হট
-              </span>
+              <span className="block text-cyan-700">ইনস্ট্যান্ট হট</span>
               ওয়াটার ট্যাপ
             </h1>
 
             <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">
-              ডিজিটাল তাপমাত্রা ডিসপ্লে ও
-              {" "}
-              {selectedVariant.label} এই ট্যাপটি রান্নাঘর ও বাথরুমে
-              তাৎক্ষণিক গরম পানি ব্যবহারের সুবিধা দেয়।
+              ডিজিটাল তাপমাত্রা ডিসপ্লে ও {selectedVariant.label} এই ট্যাপটি
+              রান্নাঘর ও বাথরুমে তাৎক্ষণিক গরম পানি ব্যবহারের সুবিধা দেয়।
             </p>
 
             {/* Feature pills */}
@@ -251,12 +302,8 @@ export default function ProductLandingPage() {
                 </div>
 
                 <div>
-                  <p className="text-xs text-slate-500">
-                    তাৎক্ষণিক গরম পানি
-                  </p>
-                  <p className="font-bold">
-                    স্মার্ট ওয়াটার সল্যুশন
-                  </p>
+                  <p className="text-xs text-slate-500">তাৎক্ষণিক গরম পানি</p>
+                  <p className="font-bold">স্মার্ট ওয়াটার সল্যুশন</p>
                 </div>
               </div>
             </div>
@@ -299,9 +346,7 @@ export default function ProductLandingPage() {
                 </div>
 
                 <div className="p-6 sm:p-8">
-                  <h3 className="text-2xl font-black">
-                    {variant.label}
-                  </h3>
+                  <h3 className="text-2xl font-black">{variant.label}</h3>
                   <p className="mt-3 min-h-14 leading-7 text-slate-600">
                     {variant.description}
                   </p>
@@ -378,8 +423,8 @@ export default function ProductLandingPage() {
                           ))}
                         </ul>
                         <p className="mt-2">
-                          অতিরিক্ত ফিটিংস বা আনুষঙ্গিক সামগ্রী প্যাকেজভেদে
-                          আলাদা হতে পারে; অর্ডারের আগে নিশ্চিত হয়ে নিন।
+                          অতিরিক্ত ফিটিংস বা আনুষঙ্গিক সামগ্রী প্যাকেজভেদে আলাদা
+                          হতে পারে; অর্ডারের আগে নিশ্চিত হয়ে নিন।
                         </p>
                       </div>
 
@@ -401,12 +446,16 @@ export default function ProductLandingPage() {
                           মূল্য, ডেলিভারি ও পেমেন্ট
                         </h4>
                         <p className="mt-2">
-                          বর্তমান মূল্য ৳{variant.price.toLocaleString("bn-BD")}।
-                          ঢাকার ভিতরে ডেলিভারি ৳
-                          {PRODUCT.deliveryCharges.insideDhaka.toLocaleString("bn-BD")},
-                          ঢাকার বাইরে ৳
-                          {PRODUCT.deliveryCharges.outsideDhaka.toLocaleString("bn-BD")}।
-                          সারা বাংলাদেশে ক্যাশ অন ডেলিভারি সুবিধা রয়েছে।
+                          বর্তমান মূল্য ৳{variant.price.toLocaleString("bn-BD")}
+                          । ঢাকার ভিতরে ডেলিভারি ৳
+                          {PRODUCT.deliveryCharges.insideDhaka.toLocaleString(
+                            "bn-BD",
+                          )}
+                          , ঢাকার বাইরে ৳
+                          {PRODUCT.deliveryCharges.outsideDhaka.toLocaleString(
+                            "bn-BD",
+                          )}
+                          । সারা বাংলাদেশে ক্যাশ অন ডেলিভারি সুবিধা রয়েছে।
                         </p>
                         <p className="mt-2">
                           পণ্য হাতে পেয়ে অর্ডারের সঙ্গে পণ্য মিলিয়ে নিন।
@@ -475,13 +524,9 @@ export default function ProductLandingPage() {
                 {item.number}
               </div>
 
-              <h3 className="mt-3 text-xl font-bold">
-                {item.title}
-              </h3>
+              <h3 className="mt-3 text-xl font-bold">{item.title}</h3>
 
-              <p className="mt-3 leading-7 text-slate-500">
-                {item.text}
-              </p>
+              <p className="mt-3 leading-7 text-slate-500">{item.text}</p>
             </div>
           ))}
         </div>
@@ -509,16 +554,12 @@ export default function ProductLandingPage() {
                 className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50"
               >
                 <button
-                  onClick={() =>
-                    setOpenFaq(isOpen ? null : index)
-                  }
+                  onClick={() => setOpenFaq(isOpen ? null : index)}
                   aria-expanded={isOpen}
                   aria-controls={`faq-answer-${index}`}
                   className="flex w-full items-center justify-between gap-5 px-5 py-5 text-left"
                 >
-                  <span className="font-bold">
-                    {faq.question}
-                  </span>
+                  <span className="font-bold">{faq.question}</span>
 
                   <ChevronDown
                     size={20}
@@ -533,11 +574,11 @@ export default function ProductLandingPage() {
                   hidden={!isOpen}
                   className="border-t border-slate-200 px-5 pb-5 pt-4 text-sm leading-7 text-slate-600"
                 >
-                    {faq.question === "প্যাকেজে কি হ্যান্ড শাওয়ার থাকবে?"
-                      ? selectedVariant.id === "with-hand-shower"
-                        ? "হ্যাঁ, এই সংস্করণের প্যাকেজে হ্যান্ড শাওয়ার রয়েছে।"
-                        : "না, এই সংস্করণের প্যাকেজে হ্যান্ড শাওয়ার নেই।"
-                      : faq.answer}
+                  {faq.question === "প্যাকেজে কি হ্যান্ড শাওয়ার থাকবে?"
+                    ? selectedVariant.id === "with-hand-shower"
+                      ? "হ্যাঁ, এই সংস্করণের প্যাকেজে হ্যান্ড শাওয়ার রয়েছে।"
+                      : "না, এই সংস্করণের প্যাকেজে হ্যান্ড শাওয়ার নেই।"
+                    : faq.answer}
                 </div>
               </div>
             );
@@ -553,7 +594,6 @@ export default function ProductLandingPage() {
         <div className="absolute right-[-200px] top-[-200px] h-[500px] w-[500px] rounded-full bg-cyan-400/10 blur-[130px]" />
 
         <div className="relative mx-auto max-w-5xl">
-          
           <div className="mx-auto max-w-2xl text-center">
             <span className="text-sm font-bold uppercase tracking-[4px] text-cyan-700">
               অর্ডার করুন
@@ -564,21 +604,31 @@ export default function ProductLandingPage() {
             </h2>
 
             <p className="mt-4 text-slate-600">
-              নিচের তথ্যগুলো পূরণ করুন। আমাদের প্রতিনিধি
-              আপনার সাথে যোগাযোগ করবে।
+              নিচের তথ্যগুলো পূরণ করুন। আমাদের প্রতিনিধি আপনার সাথে যোগাযোগ
+              করবে।
             </p>
           </div>
 
           <div className="mt-10 grid gap-8 rounded-[30px] border border-slate-200 bg-slate-50 p-5 sm:p-8 lg:grid-cols-[1fr_360px]">
-
             {/* FORM */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                alert("আপনার অর্ডারের জন্য ধন্যবাদ!");
-              }}
-              className="space-y-5"
-            >
+             {status.error && (
+                      <p
+                        role="alert"
+                        className="rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-600"
+                      >
+                        {status.error}
+                      </p>
+                    )}
+                    {status.success && (
+                      <p
+                        role="status"
+                        className="rounded-xl bg-emerald-50 p-4 text-sm font-semibold leading-6 text-emerald-700"
+                      >
+                        {status.success}
+                      </p>
+                    )}
+
+            <form onSubmit={handleSubmit} className="space-y-5">
               <fieldset className="space-y-3">
                 <legend className="text-sm font-semibold">
                   পণ্যের ধরন নির্বাচন করুন
@@ -602,9 +652,7 @@ export default function ProductLandingPage() {
                         onChange={() => setSelectedVariantId(variant.id)}
                         className="sr-only"
                       />
-                      <span className="block font-bold">
-                        {variant.label}
-                      </span>
+                      <span className="block font-bold">{variant.label}</span>
                       <span className="mt-1 block text-sm text-slate-600">
                         {variant.description}
                       </span>
@@ -614,7 +662,10 @@ export default function ProductLandingPage() {
               </fieldset>
 
               <div>
-                <label htmlFor="customer-name" className="mb-2 block text-sm font-semibold">
+                <label
+                  htmlFor="customer-name"
+                  className="mb-2 block text-sm font-semibold"
+                >
                   আপনার নাম
                 </label>
 
@@ -630,7 +681,10 @@ export default function ProductLandingPage() {
               </div>
 
               <div>
-                <label htmlFor="customer-phone" className="mb-2 block text-sm font-semibold">
+                <label
+                  htmlFor="customer-phone"
+                  className="mb-2 block text-sm font-semibold"
+                >
                   মোবাইল নম্বর
                 </label>
 
@@ -646,7 +700,10 @@ export default function ProductLandingPage() {
               </div>
 
               <div>
-                <label htmlFor="shipping-address" className="mb-2 block text-sm font-semibold">
+                <label
+                  htmlFor="shipping-address"
+                  className="mb-2 block text-sm font-semibold"
+                >
                   সম্পূর্ণ ঠিকানা
                 </label>
 
@@ -661,7 +718,10 @@ export default function ProductLandingPage() {
               </div>
 
               <div>
-                <label htmlFor="delivery-area" className="mb-2 block text-sm font-semibold">
+                <label
+                  htmlFor="delivery-area"
+                  className="mb-2 block text-sm font-semibold"
+                >
                   ডেলিভারি এলাকা
                 </label>
                 <select
@@ -674,10 +734,16 @@ export default function ProductLandingPage() {
                 >
                   <option value="">ডেলিভারি এলাকা নির্বাচন করুন</option>
                   <option value="insideDhaka">
-                    ঢাকার ভিতরে — ৳{PRODUCT.deliveryCharges.insideDhaka.toLocaleString("bn-BD")}
+                    ঢাকার ভিতরে — ৳
+                    {PRODUCT.deliveryCharges.insideDhaka.toLocaleString(
+                      "bn-BD",
+                    )}
                   </option>
                   <option value="outsideDhaka">
-                    ঢাকার বাইরে — ৳{PRODUCT.deliveryCharges.outsideDhaka.toLocaleString("bn-BD")}
+                    ঢাকার বাইরে — ৳
+                    {PRODUCT.deliveryCharges.outsideDhaka.toLocaleString(
+                      "bn-BD",
+                    )}
                   </option>
                 </select>
               </div>
@@ -693,7 +759,6 @@ export default function ProductLandingPage() {
 
             {/* ORDER SUMMARY */}
             <div className="h-fit rounded-2xl border border-slate-200 bg-slate-50 p-5">
-              
               <div className="flex gap-4">
                 <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-slate-100">
                   <Image
@@ -706,9 +771,7 @@ export default function ProductLandingPage() {
                 </div>
 
                 <div className="min-w-0">
-                  <h3 className="font-bold">
-                    {PRODUCT.name}
-                  </h3>
+                  <h3 className="font-bold">{PRODUCT.name}</h3>
 
                   <p className="mt-1 text-sm text-slate-500">
                     {selectedVariant.label}
@@ -722,16 +785,12 @@ export default function ProductLandingPage() {
 
               <div className="mt-6 border-t border-slate-200 pt-5">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600">
-                    পরিমাণ
-                  </span>
+                  <span className="text-sm text-slate-600">পরিমাণ</span>
 
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
-                      onClick={() =>
-                        setQuantity(Math.max(1, quantity - 1))
-                      }
+                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
                       aria-label="পরিমাণ কমান"
                       className="h-8 w-8 rounded-lg border border-slate-200 bg-slate-50"
                     >
@@ -741,12 +800,10 @@ export default function ProductLandingPage() {
                     <span className="w-5 text-center font-bold">
                       {quantity}
                     </span>
-
+                   
                     <button
                       type="button"
-                      onClick={() =>
-                        setQuantity(quantity + 1)
-                      }
+                      onClick={() => setQuantity(quantity + 1)}
                       aria-label="পরিমাণ বাড়ান"
                       className="h-8 w-8 rounded-lg border border-slate-200 bg-slate-50"
                     >
@@ -757,9 +814,7 @@ export default function ProductLandingPage() {
 
                 <div className="mt-5 space-y-3 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-slate-600">
-                      পণ্যের মূল্য
-                    </span>
+                    <span className="text-slate-600">পণ্যের মূল্য</span>
 
                     <span>
                       ৳{(selectedPrice * quantity).toLocaleString("bn-BD")}
@@ -767,9 +822,7 @@ export default function ProductLandingPage() {
                   </div>
 
                   <div className="flex justify-between">
-                    <span className="text-slate-600">
-                      ডেলিভারি চার্জ
-                    </span>
+                    <span className="text-slate-600">ডেলিভারি চার্জ</span>
 
                     <span>
                       {deliveryCharge === null
@@ -780,14 +833,10 @@ export default function ProductLandingPage() {
                 </div>
 
                 <div className="mt-5 flex items-center justify-between border-t border-slate-200 pt-5">
-                  <span className="font-bold">
-                    সর্বমোট
-                  </span>
+                  <span className="font-bold">সর্বমোট</span>
 
                   <span className="text-2xl font-black text-cyan-700">
-                    {total === null
-                      ? "—"
-                      : `৳${total.toLocaleString("bn-BD")}`}
+                    {total === null ? "—" : `৳${total.toLocaleString("bn-BD")}`}
                   </span>
                 </div>
                 <p className="mt-4 text-xs leading-5 text-slate-500">
@@ -803,14 +852,13 @@ export default function ProductLandingPage() {
       {/* ================= FOOTER ================= */}
       <footer className="border-t border-slate-200 bg-white px-4 py-8">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
-
           <div>
             <h3 className="text-xl font-black">
               <span className="text-cyan-700">Dailyhutbd</span>
             </h3>
 
             <p className="mt-1 text-xs text-slate-500">
-            দৈনন্দিন জীবনের প্রয়োজনীয় পণ্য, Dailyhutbd-এর সঙ্গে।
+              দৈনন্দিন জীবনের প্রয়োজনীয় পণ্য, Dailyhutbd-এর সঙ্গে।
             </p>
           </div>
 
@@ -824,9 +872,7 @@ export default function ProductLandingPage() {
       <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-slate-200 bg-white/95 p-3 backdrop-blur-xl lg:hidden">
         <div className="flex items-center gap-3">
           <div className="flex-1">
-            <p className="text-[10px] text-slate-500">
-              বর্তমান মূল্য
-            </p>
+            <p className="text-[10px] text-slate-500">বর্তমান মূল্য</p>
 
             <p className="text-xl font-black text-cyan-700">
               ৳{selectedPrice.toLocaleString("bn-BD")}
@@ -842,7 +888,6 @@ export default function ProductLandingPage() {
           </button>
         </div>
       </div>
-
     </main>
   );
 }
