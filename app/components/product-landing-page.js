@@ -103,7 +103,7 @@ export default function ProductLandingPage() {
     setStatus({ loading: true, error: "", success: "" });
     try {
       const res = await fetch(
-        "http://localhost:5000/api/pages/water/orders",
+        "https://order-dash-backen.vercel.app/api/pages/water/orders",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
